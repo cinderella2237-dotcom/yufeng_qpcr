@@ -1,9 +1,278 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Browser-based qPCR relative expression analysis using the comparative Ct method."><title>qPCR Relative Expression Analysis</title><link rel="stylesheet" href="style.css"></head><body><div class="shell"><header class="hero"><div class="hero-copy"><div class="eyebrow">qPCR · LOCAL ANALYSIS</div><h1>qPCR Relative Expression <span>Analysis</span></h1><p>Enter technical replicate Ct values and calculate expression relative to a control.</p></div><div class="hero-aside" aria-label="Workflow"><div>Set up experiments and groups</div><div>Enter reference and target Ct values</div><div>Review and export results</div></div></header><main>
-<section class="card guide" aria-labelledby="guide-title"><h2 id="guide-title">Getting started</h2><ol><li><b>Set up:</b> Choose one or three independent experiments, set the number of target genes, and add groups.</li><li><b>Enter data:</b> Enter the reference gene first, followed by target genes. Separate Ct replicate values with spaces. In three-experiment mode, complete each experiment separately. You can also load example data or import a table.</li><li><b>Calculate:</b> Select a control group. Optionally apply a Ct range filter, then select Calculate expression.</li><li><b>Use results:</b> Review the details, download a CSV, or copy each gene's table into a GraphPad Prism Column table.</li></ol></section>
-<section class="card"><div class="section-head"><div><div class="eyebrow">INPUT DATA</div><h2>Groups and Ct values</h2><p>The first row of each group is its reference gene; following rows are target genes. All targets in that group share the reference.</p></div><div class="buttons"><button class="secondary" id="example">Load example</button><button class="secondary" id="addGroup">+ Add group</button></div></div><div class="notice">Each group represents one sample or pooled sample and its matching reference. Ct values are technical replicates, not independent biological replicates. Do not mix Ct values from independent biological samples in one group.</div>
-<div class="settings"><label>Experiment mode <select id="mode"><option value="1">Single experiment</option><option value="3">Three independent experiments</option></select></label><span>Three experiments share group structure and control selection; enter Ct values separately for each experiment.</span></div><div id="runTabs" class="buttons" hidden><button type="button" class="secondary" data-run="0">Experiment 1</button><button type="button" class="secondary" data-run="1">Experiment 2</button><button type="button" class="secondary" data-run="2">Experiment 3</button></div><p id="runLabel" hidden>Current table: Experiment 1</p><div class="settings"><label>Target genes per group <input id="geneCount" type="number" min="1" max="50" value="2"></label><span>Reducing the number hides extra rows; increase it to restore them.</span></div>
-<div class="table-wrap"><table class="input-table"><thead><tr><th>Group</th><th>Type</th><th>Gene name</th><th>Ct technical replicates (space, comma, or semicolon separated)</th><th>Filter status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
-<div class="range-box"><div><h3>Ct range filter</h3><p>Optionally exclude wells outside an inclusive range. 20–30 is only an example, not a universal quality threshold. Raw values remain available for restoration.</p></div><div class="range-controls"><label>Minimum Ct <input type="number" id="minCt" value="20" step="any"></label><label>Maximum Ct <input type="number" id="maxCt" value="30" step="any"></label><button id="applyRange" class="secondary">Apply filter</button><button id="clearRange" class="text-button">Restore all wells</button></div><p id="rangeStatus" aria-live="polite">Filter disabled: all valid Ct values are included.</p></div>
-<div class="input-bottom"><label>Control group <select id="control"></select></label><div class="buttons"><button class="text-button" id="clear">Clear data</button><button class="primary" id="calculate">Calculate expression</button></div></div><details><summary>Paste or import CSV / TSV</summary><p>Four columns: Group, Type, Gene, Ct values. Start each group with a Reference row; follow it with Target rows with an empty group cell. A blank group name is assigned automatically. Each group must have the configured number of target rows. Paste tab-separated data or import UTF-8 CSV; quote Ct fields containing commas. Import replaces the current experiment table.</p><textarea id="paste" placeholder="control&#9;Reference&#9;GAPDH&#9;24 24.1 23.9&#10;&#9;Target&#9;GeneA&#9;26 26.1 25.9&#10;&#9;Target&#9;GeneB&#9;27 27.1 26.9"></textarea><div class="buttons"><button id="pasteButton" class="secondary">Import pasted data</button><label class="file-button">Choose CSV / TSV<input id="file" type="file" accept=".csv,.tsv,text/csv,text/plain"></label></div></details><div id="error" role="alert"></div></section>
-<section id="output" hidden><div class="section-head result-head"><div><div class="eyebrow">RESULTS</div><h2>Results</h2><p id="resultSub"></p></div><button class="secondary" id="download">Download results CSV</button></div><div class="results-grid"><div class="card"><div class="panel-title"><div><h3>Expression overview</h3><p>Relative expression · logarithmic scale</p></div><span class="pill">Relative to control</span></div><div id="chart"></div></div><div class="card method"><div class="eyebrow">METHOD NOTES</div><h3>Understanding results</h3><p><b>ΔCt</b> = mean target Ct − mean reference Ct</p><p><b>ΔΔCt</b> = sample ΔCt − control ΔCt (mean control ΔCt in three-experiment mode)</p><p><b>Relative expression</b> = 2<sup>−ΔΔCt</sup>; above 1 indicates upregulation, below 1 downregulation.</p><p>Direction describes fold change and does not establish statistical significance.</p></div></div><div id="summaryCard" class="card results-table" hidden><div class="panel-title"><div><h3>Three-experiment summary</h3><p>The mean control ΔCt across three experiments is the common baseline for each experiment, including controls. Fold change is 2 raised to the negative mean ΔΔCt; SD is the sample SD of ΔΔCt. A common baseline does not correct batch effects.</p></div></div><div class="table-wrap"><table><thead><tr><th>Group</th><th>Target / reference</th><th>Experiments</th><th>Mean ΔΔCt</th><th>ΔΔCt SD</th><th>Geometric mean expression</th><th>Direction</th></tr></thead><tbody id="summaryRows"></tbody></table></div></div><div class="card results-table"><div class="panel-title"><div><h3>Calculation details</h3><p>Each row represents one group and target; means use retained technical wells.</p></div></div><div class="table-wrap"><table><thead><tr><th id="runColumn">Experiment</th><th>Group</th><th>Target / reference</th><th>Mean target Ct</th><th>Mean reference Ct</th><th>ΔCt</th><th>Control ΔCt</th><th>ΔΔCt</th><th>Relative expression</th><th>Direction</th><th>Retained wells (target / reference)</th></tr></thead><tbody id="resultRows"></tbody></table></div></div><div class="card results-table"><div class="panel-title"><div><h3>GraphPad Prism data</h3><p>A separate table per target; groups are columns and independent experiments are rows.</p></div></div><div id="graphpadTables"></div></div></section>
-<section class="disclaimer"><strong>Method and data notes</strong><p>2<sup>−ΔΔCt</sup> assumes similar amplification efficiencies close to 100%. Validate efficiency, reference stability, amplification and melt curves, and negative controls. Missing or undetermined Ct values must not be entered as zero.</p><p>Data are processed locally in your browser. Refreshing clears current input; export results first.</p></section></main><footer>qPCR Relative Expression Analysis · Local calculation · Research and educational use</footer></div><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Browser-based qPCR relative expression analysis using the comparative Ct method."
+    />
+    <title>qPCR Relative Expression Analysis</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="hero">
+        <div class="language-control">
+          <label class="sr-only" for="language-switch">Language / 语言</label
+          ><select id="language-switch" aria-label="Language / 语言">
+            <option value="en">English</option>
+            <option value="zh">中文</option>
+          </select>
+        </div>
+        <div class="hero-copy">
+          <div class="eyebrow">qPCR · LOCAL ANALYSIS</div>
+          <h1>qPCR Relative Expression <span>Analysis</span></h1>
+          <p>Enter technical replicate Ct values and calculate expression relative to a control.</p>
+        </div>
+        <div class="hero-aside" aria-label="Workflow">
+          <div>Set up experiments and groups</div>
+          <div>Enter reference and target Ct values</div>
+          <div>Review and export results</div>
+        </div>
+      </header>
+      <main>
+        <section class="card guide" aria-labelledby="guide-title">
+          <h2 id="guide-title">Getting started</h2>
+          <ol>
+            <li>
+              <b>Set up:</b> Choose one or three independent experiments, set the number of target genes, and
+              add groups.
+            </li>
+            <li>
+              <b>Enter data:</b> Enter the reference gene first, followed by target genes. Separate Ct
+              replicate values with spaces. In three-experiment mode, complete each experiment separately. You
+              can also load example data or import a table.
+            </li>
+            <li>
+              <b>Calculate:</b> Select a control group. Optionally apply a Ct range filter, then select
+              Calculate expression.
+            </li>
+            <li>
+              <b>Use results:</b> Review the details, download a CSV, or copy each gene's table into a
+              GraphPad Prism Column table.
+            </li>
+          </ol>
+        </section>
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">INPUT DATA</div>
+              <h2>Groups and Ct values</h2>
+              <p>
+                The first row of each group is its reference gene; following rows are target genes. All
+                targets in that group share the reference.
+              </p>
+            </div>
+            <div class="buttons">
+              <button class="secondary" id="example">Load example</button
+              ><button class="secondary" id="addGroup">+ Add group</button>
+            </div>
+          </div>
+          <div class="notice">
+            Each group represents one sample or pooled sample and its matching reference. Ct values are
+            technical replicates, not independent biological replicates. Do not mix Ct values from independent
+            biological samples in one group.
+          </div>
+          <div class="settings">
+            <label
+              >Experiment mode
+              <select id="mode">
+                <option value="1">Single experiment</option>
+                <option value="3">Three independent experiments</option>
+              </select></label
+            ><span
+              >Three experiments share group structure and control selection; enter Ct values separately for
+              each experiment.</span
+            >
+          </div>
+          <div id="runTabs" class="buttons" hidden>
+            <button type="button" class="secondary" data-run="0" aria-pressed="true">Experiment 1</button
+            ><button type="button" class="secondary" data-run="1" aria-pressed="false">Experiment 2</button
+            ><button type="button" class="secondary" data-run="2" aria-pressed="false">Experiment 3</button>
+          </div>
+          <p id="runLabel" hidden>Current table: Experiment 1</p>
+          <div class="settings">
+            <label
+              >Target genes per group <input id="geneCount" type="number" min="1" max="50" value="2" /></label
+            ><span>Reducing the number hides extra rows; increase it to restore them.</span>
+          </div>
+          <div class="table-wrap">
+            <table class="input-table">
+              <thead>
+                <tr>
+                  <th>Group</th>
+                  <th>Type</th>
+                  <th>Gene name</th>
+                  <th>Ct technical replicates (space, comma, or semicolon separated)</th>
+                  <th>Filter status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="range-box">
+            <div>
+              <h3>Ct range filter</h3>
+              <p>
+                Optionally exclude wells outside an inclusive range. 20–30 is only an example, not a universal
+                quality threshold. Raw values remain available for restoration.
+              </p>
+            </div>
+            <div class="range-controls">
+              <label>Minimum Ct <input type="number" id="minCt" value="20" step="any" /></label
+              ><label>Maximum Ct <input type="number" id="maxCt" value="30" step="any" /></label
+              ><button id="applyRange" class="secondary">Apply filter</button
+              ><button id="clearRange" class="text-button">Restore all wells</button>
+            </div>
+            <p id="rangeStatus" aria-live="polite">Filter disabled: all valid Ct values are included.</p>
+          </div>
+          <div class="input-bottom">
+            <label
+              >Control group
+              <select id="control" translate="no"></select
+            ></label>
+            <div class="buttons">
+              <button class="text-button" id="clear">Clear data</button
+              ><button class="primary" id="calculate">Calculate expression</button>
+            </div>
+          </div>
+          <details>
+            <summary>Paste or import CSV / TSV</summary>
+            <p>
+              Four columns: Group, Type, Gene, Ct values. Start each group with a Reference row; follow it
+              with Target rows with an empty group cell. A blank group name is assigned automatically. Each
+              group must have the configured number of target rows. Paste tab-separated data or import UTF-8
+              CSV; quote Ct fields containing commas. Import replaces the current experiment table.
+            </p>
+            <textarea
+              id="paste"
+              aria-label="Paste CSV or TSV data"
+              placeholder="control&#9;Reference&#9;GAPDH&#9;24 24.1 23.9&#10;&#9;Target&#9;GeneA&#9;26 26.1 25.9&#10;&#9;Target&#9;GeneB&#9;27 27.1 26.9"
+            ></textarea>
+            <div class="buttons">
+              <button id="pasteButton" class="secondary">Import pasted data</button
+              ><label class="file-button"
+                >Choose CSV / TSV<input id="file" type="file" accept=".csv,.tsv,text/csv,text/plain"
+              /></label>
+            </div>
+          </details>
+          <div id="error" role="alert"></div>
+        </section>
+        <section id="output" hidden>
+          <div class="section-head result-head">
+            <div>
+              <div class="eyebrow">RESULTS</div>
+              <h2>Results</h2>
+              <p id="resultSub"></p>
+            </div>
+            <button class="secondary" id="download">Download results CSV</button>
+          </div>
+          <div class="results-grid">
+            <div class="card">
+              <div class="panel-title">
+                <div>
+                  <h3>Expression overview</h3>
+                  <p>Relative expression · logarithmic scale</p>
+                </div>
+                <span class="pill">Relative to control</span>
+              </div>
+              <div id="chart"></div>
+            </div>
+            <div class="card method">
+              <div class="eyebrow">METHOD NOTES</div>
+              <h3>Understanding results</h3>
+              <p><b>ΔCt</b> = mean target Ct − mean reference Ct</p>
+              <p><b>ΔΔCt</b> = sample ΔCt − control ΔCt (mean control ΔCt in three-experiment mode)</p>
+              <p>
+                <b>Relative expression</b> = 2<sup>−ΔΔCt</sup>; above 1 indicates upregulation, below 1
+                downregulation.
+              </p>
+              <p>Direction describes fold change and does not establish statistical significance.</p>
+            </div>
+          </div>
+          <div id="summaryCard" class="card results-table" hidden>
+            <div class="panel-title">
+              <div>
+                <h3>Three-experiment summary</h3>
+                <p>
+                  The mean control ΔCt across three experiments is the common baseline for each experiment,
+                  including controls. Fold change is 2 raised to the negative mean ΔΔCt; SD is the sample SD
+                  of ΔΔCt. A common baseline does not correct batch effects.
+                </p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Group</th>
+                    <th>Target / reference</th>
+                    <th>Experiments</th>
+                    <th>Mean ΔΔCt</th>
+                    <th>ΔΔCt SD</th>
+                    <th>Geometric mean expression</th>
+                    <th>Direction</th>
+                  </tr>
+                </thead>
+                <tbody id="summaryRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card results-table">
+            <div class="panel-title">
+              <div>
+                <h3>Calculation details</h3>
+                <p>Each row represents one group and target; means use retained technical wells.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th id="runColumn">Experiment</th>
+                    <th>Group</th>
+                    <th>Target / reference</th>
+                    <th>Mean target Ct</th>
+                    <th>Mean reference Ct</th>
+                    <th>ΔCt</th>
+                    <th>Control ΔCt</th>
+                    <th>ΔΔCt</th>
+                    <th>Relative expression</th>
+                    <th>Direction</th>
+                    <th>Retained wells (target / reference)</th>
+                  </tr>
+                </thead>
+                <tbody id="resultRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card results-table">
+            <div class="panel-title">
+              <div>
+                <h3>GraphPad Prism data</h3>
+                <p>A separate table per target; groups are columns and independent experiments are rows.</p>
+              </div>
+            </div>
+            <div id="graphpadTables"></div>
+          </div>
+        </section>
+        <section class="disclaimer">
+          <strong>Method and data notes</strong>
+          <p>
+            2<sup>−ΔΔCt</sup> assumes similar amplification efficiencies close to 100%. Validate efficiency,
+            reference stability, amplification and melt curves, and negative controls. Missing or undetermined
+            Ct values must not be entered as zero.
+          </p>
+          <p>
+            Data are processed locally in your browser. Refreshing clears current input; export results first.
+          </p>
+        </section>
+      </main>
+      <footer>qPCR Relative Expression Analysis · Local calculation · Research and educational use</footer>
+    </div>
+    <script src="app.js"></script>
+    <script src="i18n.js"></script>
+  </body>
+</html>

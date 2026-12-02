@@ -1,12 +1,12 @@
 # qPCR Relative Expression Analysis
 
-A static, browser-based tool for calculating relative gene expression using the comparative Ct (2^-ΔΔCt) method. It supports one experiment or three independent experiments, adjustable technical replicate counts, reversible Ct range filtering, CSV/TSV import, CSV export, and GraphPad Prism-ready tables. Example values are fictional.
+A bilingual English/Chinese static, browser-based tool for calculating relative gene expression using the comparative Ct (2^-ΔΔCt) method. It supports one experiment or three independent experiments, adjustable technical replicate counts, reversible Ct range filtering, CSV/TSV import, CSV export, and GraphPad Prism-ready tables. Example values are fictional.
 
 ## Use
 
-Open `index.html` in a modern browser. No installation or server is required. Select the experiment mode and target count, then enter each group's reference gene followed by target genes; separate technical replicate Ct values with spaces. In three-experiment mode, enter each experiment separately. Choose a control, optionally apply a Ct filter, and calculate. Copy a gene's table into a Prism Column table or download the results CSV.
+Open `index.html` in a modern browser. English is the default. Use the selector in the top right to switch between English and Simplified Chinese at any time. Changing the language preserves your input, group and gene names, selected control, filter, active experiment and results. CSV column names and direction labels stay in English in either language. No installation or server is required. Select the experiment mode and target count, then enter each group's reference gene followed by target genes; separate technical replicate Ct values with spaces. In three-experiment mode, enter each experiment separately. Choose a control, optionally apply a Ct filter, and calculate. Copy a gene's table into a Prism Column table or download the results CSV.
 
-For bulk import, use the four-column UTF-8 CSV/TSV format `Group,Type,Gene,Ct`. Each group begins with a `Reference` row followed by `Target` rows with a blank Group cell. Quote Ct fields containing commas. Example:
+For bulk import, use the four-column UTF-8 CSV/TSV format `Group,Type,Gene,Ct`. Each group begins with a `Reference` row followed by `Target` rows with a blank Group cell. The Chinese labels for reference and target shown in the Chinese input template also work in either language. The header row is optional. Quote Ct fields containing commas.
 
 ```csv
 Group,Type,Gene,Ct
@@ -31,7 +31,7 @@ Calculations and file imports occur in the browser. No application server or ana
 
 ## Publish with GitHub Pages
 
-1. Create a GitHub repository and upload the files in this folder to its root, including `index.html`, `app.js`, `style.css`, and `.nojekyll`.
+1. Create a GitHub repository and upload the files in this folder to its root, including `index.html`, `app.js`, `i18n.js`, `style.css`, and `.nojekyll`.
 2. In the repository, open **Settings → Pages**, choose **Deploy from a branch**, select your default branch and `/ (root)`, and save.
 3. Open the Pages URL provided in Settings after deployment. The site uses relative asset paths and works for both project and user Pages sites.
 
@@ -40,6 +40,13 @@ No repository URL, account, build step, credentials, or bundled backend is requi
 ## Development and checks
 
 Run `node test.cjs` with Node.js. The tests cover the initial state, example data, shared reference calculation, common control baseline, range filtering, GraphPad matrix, and group synchronization. Test with representative data in the target browser and verify interpretation against your laboratory's validated workflow.
+
+For optional browser checks, install Chrome or Edge and run the commands below from the project directory. Set `BROWSER_PATH` to use a specific Chromium executable. The checks cover language switching, preservation of user labels and results, Chinese CSV input, import errors, and small-screen layouts. The website itself has no package dependencies.
+
+```sh
+npm install --no-save --no-package-lock playwright-core
+node bilingual-test.cjs
+```
 
 ## License
 

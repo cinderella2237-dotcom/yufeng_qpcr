@@ -1,5 +1,7 @@
 # qPCR Relative Expression Analysis
 
+## [Open the qPCR Platform](https://cinderella2237-dotcom.github.io/yufeng_qpcr/)
+
 A bilingual English/Chinese static, browser-based tool for calculating relative gene expression using the comparative Ct (2^-ΔΔCt) method. It supports one experiment or three independent experiments, adjustable technical replicate counts, reversible Ct range filtering, CSV/TSV import, CSV export, and GraphPad Prism-ready tables. Example values are fictional.
 
 ## Use
